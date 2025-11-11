@@ -1,0 +1,262 @@
+library(lme4)
+library(performance)
+library(bbmle)
+library(MASS)
+library(car)
+#library(MCMCglmm)
+#library(coda)
+library(effectsize)
+#library(dplyr)
+#data<-read.csv("small_mammals_trat_calend_2023_05_31.csv", sep=";")
+core<-read.csv("core_mammals.csv", sep=";")
+edge<-read.csv("edge_mammals.csv", sep=";")
+matrix<-read.csv("matrix_mammals.csv", sep=";")
+
+#### transforming variables into z-scores
+#core_predictors<-paste(colnames(core[c(13:144)]))
+#core_predictors
+
+#core_zscore<-lapply(core[core_predictors], function(x) {
+#  y<-scale(x, center=TRUE, scale=TRUE)
+#}
+#)
+
+#core_zscore<-as.data.frame(core_zscore)
+#head(core_zscore)
+
+#core_zscore<-cbind(core[c(1:12)], core_zscore)
+#head(core_zscore)
+
+
+#Scale of effect
+multifit(mod = "lm", multief = colnames(core_zscore[c(13:24)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(25:36)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(37:48)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(49:60)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(61:72)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(73:84)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(85:96)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(97:108)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(109:120)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(121:132)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+multifit(mod = "lm", multief = colnames(core_zscore[c(133:144)]), formula = logrich~multief, data = core_zscore, criterion = "AIC", signif = T, plot_est=T, xlab = "Radius[m]")
+
+
+
+### Fitting linear model with and without random effect
+
+mod <- lm(logrich ~ fito + sz + SHN_6km + CTG_5km + FLO_8km + SAV_10km +
+               NPF_5km + NPS_250m + SPF_500m + SPS_6km,
+             data = core_zscore)
+
+check_heteroscedasticity(mod)
+check_autocorrelation(mod)
+check_normality(mod)
+
+mod_rd <- lmer(logrich ~ fito + sz + SHN_6km + CTG_5km + FLO_8km + SAV_10km +
+            NPF_5km + NPS_250m + SPF_500m + SPS_6km + (1|landscape),
+          data = core_zscore)
+
+check_heteroscedasticity(mod_rd)
+check_autocorrelation(mod_rd)
+check_normality(mod_rd)
+
+#library(bbmle)
+ICtab(mod, mod_rd)
+
+#library(car)
+as.matrix(vif(mod))
+
+#library(PerformanceAnalytics)
+#chart.Correlation(core_zscore[,c(22,33,47,58,81,95,110,128)])
+
+mod <- lm(logrich ~ fito + sz + SHN_6km + FLO_8km + SAV_10km + NPF_5km + NPS_250m +
+            SPF_500m + SPS_6km,
+           data = core_zscore)
+
+
+as.matrix(vif(mod))
+
+check_heteroscedasticity(mod)
+check_autocorrelation(mod)
+check_normality(mod)
+
+null<-lm(logrich~1, data=core)
+null2<-lm(logrich~sz + fito, data=core)
+m1<-lm(logrich~SHN_6km + sz + fito, data=core)
+m2<-lm(logrich~FLO_8km + sz + fito, data=core)
+m3<-lm(logrich~NPF_500m + sz + fito, data=core)
+m4<-lm(logrich~NPS_2km + sz + fito, data=core)
+m5<-lm(logrich~SPF_500m + sz + fito, data=core)
+m6<-lm(logrich~SPS_6km + sz + fito, data=core)
+m7<-lm(logrich~SAV_10km + sz + fito, data=core)
+
+#library(bbmle)
+
+ICtab(null, null2, m1, m2, m3, m4, m5, m6, m7, type="AICc", delta=T, nobs=42, weights=T, base=T)
+
+summary(m1)
+################
+       #AICc dAIC df weight
+#m1    54.9  0.0  5  0.7261
+#m5    57.0  2.1  5  0.2570
+#m3    63.9  9.0  5  0.0082
+#m6    65.5 10.5  5  0.0037
+#null  65.6 10.7  2  0.0035
+#null2 69.3 14.3  4  <0.001
+#m2    69.6 14.7  5  <0.001
+#m7    71.0 16.1  5  <0.001
+#m4    71.1 16.2  5  <0.001
+
+#core$logrich<-core_zscore$logrich
+m1<-lm(logrich~SHN_6km + sz + fito , data=core)
+m5<-lm(logrich~SPF_500m + sz + fito , data=core)
+
+library(visreg)
+library(ggplot2)
+#install.packages("sf")
+library(sf)
+# install.packages("dplyr")
+library(dplyr)
+# install.packages("giscoR")
+library(giscoR)
+
+visreg(m1, "SHN_6km", line = list(col = 'black', size= 0.5, alpha=0.3),
+       type = "conditional", partial = T, by="sz",
+       ylab= "Species Richness[log(x+1)]", 
+       xlab= "Compositional heterogeneity (5km)", gg=T) + 
+  theme_classic() + geom_point(size=1.5) +
+  theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank(), 
+        #plot.margin = margin(1,1,3,5, "cm"),
+        axis.title = element_text(size = 15), text=element_text(family="serif"),
+        axis.text.x = element_text(size = 15),
+        axis.text.y = element_text(size = 15)) #,
+#axis.title.y = element_text(margin = margin(t = 0, r = 20, b = 0, l = 0)),
+#axis.title.x = element_text(margin = margin(t = 10, r = 0, b = 0, l = 0))))
+
+
+
+visreg(m1, "SHN_6km", line = list(col = 'black', size= 0.5, alpha=0.3),
+       type = "conditional", partial = T,
+       ylab= "Species Richness", 
+       xlab= "Compositional heterogeneity (5km)", gg=T) + 
+  theme_classic() + geom_point(size=1.5) +
+  theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank(), 
+        #plot.margin = margin(1,1,3,5, "cm"),
+        axis.title = element_text(size = 15), text=element_text(family="serif"),
+        axis.text.x = element_text(size = 15),
+        axis.text.y = element_text(size = 15)) #,
+#axis.title.y = element_text(margin = margin(t = 0, r = 20, b = 0, l = 0)),
+#axis.title.x = element_text(margin = margin(t = 10, r = 0, b = 0, l = 0))))
+
+
+visreg(m5, "SPF_500m", line = list(col = 'black', size= 0.5, alpha=0.3),
+       type = "conditional", partial = T, by="sz",
+       ylab= "Species Richness", 
+       xlab= "Forest patch shape", gg=T) + 
+  theme_classic() + geom_point(size=1.5) +
+  theme(panel.grid.major = element_blank(), panel.grid.minor = element_blank(), 
+        #plot.margin = margin(1,1,3,5, "cm"),
+        axis.title = element_text(size = 15), text=element_text(family="serif"),
+        axis.text.x = element_text(size = 15),
+        axis.text.y = element_text(size = 15)) #,
+#axis.title.y = element_text(margin = margin(t = 0, r = 20, b = 0, l = 0)),
+#axis.title.x = element_text(margin = margin(t = 10, r = 0, b = 0, l = 0))))
+
+core_ggpredict<-ggPredict(m1, se=T)
+
+
+
+core_ggpredict + theme_classic() + 
+  labs (x="Heterogeneidade na composição da paisagem (6km)", 
+        y= "Riqueza de espécies em núcleos de habitat [log(X+1)]") +
+  theme(plot.margin = margin(2, 2, 2, 2, "cm"), panel.spacing = unit (2, "lines"),
+        panel.grid.major = element_blank(), 
+        panel.grid.minor = element_blank(),
+        legend.title=element_blank(),
+        strip.text.x = element_text(size = 20),
+        axis.title = element_text(size = 17), text=element_text(family="serif"),
+        axis.text.x = element_text(size = 17),
+        axis.text.y = element_text(size = 17), 
+        axis.title.x = element_text(vjust = -4),
+        axis.title.y = element_text(vjust = +3)) +
+        facet_wrap(~fito)+
+  scale_color_manual(labels= c ("Plantio", "Vazio"), values=c("#006400", "#E69F00")) +
+  scale_fill_manual(values=c("#006400", "#E69F00")) + 
+  guides(fill = F)
+
+
+
+
+############################ MCMC
+#prior.core <- list(
+#  R=list(V=diag(c(1,1)), nu=0.02, fix=2))
+
+#mod_core<-MCMCglmm(logrich~ fito + sz + SHN_6km + FLO_8km +
+#                     NPF_500m + NPS_2km + SPF_500m + SPS_8km, 
+#                   rcov=~idh(trait):units, data=core, family="zipoisson",
+#                     prior = prior.core, thin=200, burnin = 10000, nitt = 99999, verbose=F)
+
+prior.core <- list(
+  R=list(V=1, n=1, fix=1))
+
+mod_core<-MCMCglmm(logrich~ fito + sz + SHN_6km + FLO_8km +
+                     NPF_500m + NPS_2km + SPF_500m + SPS_8km, 
+                   data=core_zscore, family="gaussian",
+                   prior = prior.core, thin=100, burnin = 10000, nitt = 99999, verbose=F)
+
+
+plot(mod_core)
+
+#autocorrelation function 
+plot.acfs <- function(x) {
+  n <- dim(x)[2]
+  par(mfrow=c(ceiling(n/2),2), mar=c(3,2,3,0))
+  for (i in 1:n) {
+    acf(x[,i], lag.max=100, main=colnames(x)[i])
+    grid()
+  }
+}
+plot.acfs(mod_core$Sol)
+
+#Running 4 chains simultaneously 
+library(parallel)
+set.seed(1)
+
+model <- mclapply(1:10, function(i) {
+  MCMCglmm(logrich ~ fito + sz + SHN_6km + FLO_8km +
+             NPF_500m + NPS_2km + SPF_500m + SPS_8km,
+           data=core_zscore, family="gaussian",
+           prior = prior.core, thin=100, burnin = 10000, nitt = 99999, verbose=F)
+}, mc.cores=1)
+
+model <- lapply(model, function(m) m$Sol)
+model <- do.call(mcmc.list, model)
+
+summary(model)
+
+#### check whether models converged well with the scale reduction factor F=1 the better
+##### the better the convergence; 1.1 acceptable; below 1.02 are good
+library(coda)
+
+par(mfrow=c(4,2), mar=c(2,2,1,2))
+gelman.plot(model, auto.layout=F)
+
+##### Plot estimates function
+plot.estimates <- function(x) {
+  if (class(x) != "summary.mcmc")
+    x <- summary(x)
+  n <- dim(x$statistics)[1]
+  par(mar=c(2, 7, 4, 1))
+  plot(x$statistics[,1], n:1,
+       yaxt="n", ylab="",
+       xlim=range(x$quantiles)*1.2,
+       pch=19,
+       main="Posterior means and 95% credible intervals")
+  grid()
+  axis(2, at=n:1, rownames(x$statistics), las=2)
+  arrows(x$quantiles[,1], n:1, x$quantiles[,5], n:1, code=0)
+  abline(v=0, lty=2)
+}
+
+plot.estimates(model)
